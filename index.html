@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1d2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="潮汐通">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>釣點潮汐通</title>
 <script src="tide_data.js"></script>
 <script src="sea_data.js"></script>
@@ -14,6 +22,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"P
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
 h1{font-size:22px;margin:0;letter-spacing:1px}
 h1 span{color:var(--acc)}
+#installBtn{background:var(--acc);color:#062330;border:0;border-radius:10px;padding:8px 14px;font:700 14px inherit;font-family:inherit;cursor:pointer}
+#installBtn[hidden]{display:none}
 .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}
 .tabs button{background:none;border:0;color:var(--mute);padding:8px 14px;border-radius:9px;font-size:14px;cursor:pointer;font-family:inherit}
 .tabs button.on{background:var(--acc);color:#062330;font-weight:700}
@@ -102,6 +112,7 @@ td.c0{background:rgba(46,125,50,.25)}td.c1{background:rgba(249,168,37,.25)}td.c2
 <div class="wrap">
 <header>
   <h1>🎣 釣點<span>潮汐通</span></h1>
+  <button id="installBtn" hidden>⬇ 安裝 App</button>
   <div class="tabs" id="tabs">
     <button data-v="today" class="on">當日潮汐</button>
     <button data-v="sea">浪況預報</button>
@@ -506,6 +517,14 @@ fetchSeaLive().then(s=>{ SEA=s; SEA_STATUS="即時（"+new Date().toLocaleTimeSt
   const v=[...document.querySelectorAll("#tabs button")].find(b=>b.classList.contains("on")).dataset.v; show(v);
 }).catch(e=>{ SEA_STATUS+="；即時抓取失敗，請確認網路"; renderStatus(); });
 setInterval(()=>{ if(!document.getElementById("v-today").hidden && cur===ymd(new Date())) renderToday(); }, 60000);
+</script>
+<script>
+// 裝成 App：瀏覽器允許安裝時才顯示按鈕
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+let installEvt=null; const installBtn=document.getElementById("installBtn");
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEvt=e; installBtn.hidden=false; });
+installBtn.onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt=null; installBtn.hidden=true; };
+addEventListener("appinstalled",()=>{ installBtn.hidden=true; });
 </script>
 </body>
 </html>
