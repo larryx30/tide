@@ -109,6 +109,23 @@ def parse_location(loc):
     return days
 
 
+def load_past(today):
+    """氣象署只給今天以後的資料；把舊檔裡最近 3 天留下來，今天第一個潮之前的曲線才接得上。"""
+    try:
+        with open(os.path.join(HERE, "tide_data.js"), encoding="utf-8") as f:
+            s = f.read()
+        old = json.loads(s[s.index("{"):s.rindex("}") + 1])
+    except (OSError, ValueError):
+        return {}
+    past = {}
+    for st in TIDE_LOCATIONS:
+        days = {**(old.get("past") or {}).get(st, {}), **(old.get("tides") or {}).get(st, {})}
+        keep = sorted(d for d in days if d < today)[-3:]
+        if keep:
+            past[st] = {d: days[d] for d in keep}
+    return past
+
+
 def update_tides(key):
     url = ("https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-A0021-001"
            f"?Authorization={key}&format=JSON")
@@ -129,7 +146,8 @@ def update_tides(key):
         tides[name] = parse_location(found[lid])
     if not tides or not any(tides.values()):
         raise RuntimeError("沒有解析到任何潮汐資料，資料格式可能變了")
-    out = {"updated": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "CWA F-A0021-001", "tides": tides}
+    out = {"updated": f"{datetime.now():%Y-%m-%d %H:%M}", "source": "CWA F-A0021-001", "tides": tides,
+           "past": load_past(f"{datetime.now():%Y-%m-%d}")}
     with open(os.path.join(HERE, "tide_data.js"), "w", encoding="utf-8") as f:
         f.write("window.TIDE_DATA = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
     log("潮汐更新完成：" + "、".join(f"{k} {len(v)} 天" for k, v in tides.items()))

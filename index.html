@@ -26,6 +26,7 @@ h1 span{color:var(--acc)}
 #installBtn[hidden]{display:none}
 .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}
 .tabs button{background:none;border:0;color:var(--mute);padding:8px 14px;border-radius:9px;font-size:14px;cursor:pointer;font-family:inherit}
+@media(max-width:560px){.tabs{gap:2px}.tabs button{flex:1 1 auto;padding:9px 2px;font-size:13px;white-space:nowrap}}
 .tabs button.on{background:var(--acc);color:#062330;font-weight:700}
 .datebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:14px}
 .datebar button{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;font-family:inherit;font-size:14px}
@@ -263,7 +264,7 @@ function lunar(s){
   if(lunarFmt){ try{
     const parts=lunarFmt.formatToParts(parseYmd(s));
     const m=(parts.find(p=>p.type==="month")||{}).value||""; const d=+((parts.find(p=>p.type==="day")||{}).value);
-    if(d>=1&&d<=30) return {m:m.replace("冬月","十一月").replace("臘月","十二月").replace("正月","一月"), d};
+    if(d>=1&&d<=30) { const mm=/^(閏|bis)?\s*M?(\d{1,2})(bis)?月?$/.exec(m); if(mm) return {m:(mm[1]||mm[3]?"閏":"")+["一","二","三","四","五","六","七","八","九","十","十一","十二"][mm[2]-1]+"月", d}; return {m:m.replace("冬月","十一月").replace("臘月","十二月").replace("正月","一月"), d}; }
   }catch(e){} }
   // 後備：以 2026/11/9 朔日推算（約 29.53 日）
   const days=(parseYmd(s)-parseYmd("2026-11-09"))/864e5; const ph=((days%29.530589)+29.530589)%29.530589;
@@ -284,7 +285,8 @@ function lunarStr(s){ const l=lunar(s); return `農曆${l.m}${CN[l.d-1]||""}`; }
 function tsOf(day,hm){ const [h,m]=hm.split(":").map(Number); return parseYmd(day).getTime()+((h-12)*60+m)*6e4; }
 const TL={}; // station -> sorted events with ts
 for(const st in DATA){
-  const arr=[]; for(const day of Object.keys(DATA[st]).sort()){ for(const [t,hm,h] of DATA[st][day][0]) arr.push({t,ts:tsOf(day,hm),h,hm,day}); }
+  const all={...((window.TIDE_DATA&&window.TIDE_DATA.past||{})[st]||{}),...DATA[st]};  // past：前幾天，只用來接曲線
+  const arr=[]; for(const day of Object.keys(all).sort()){ for(const [t,hm,h] of all[day][0]) arr.push({t,ts:tsOf(day,hm),h,hm,day}); }
   TL[st]=arr;
 }
 const ALLDAYS=[...new Set(Object.values(DATA).flatMap(o=>Object.keys(o)))].sort(); const FIRST=ALLDAYS[0]||ymd(new Date()), LAST=ALLDAYS[ALLDAYS.length-1]||ymd(new Date());
